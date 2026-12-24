@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8"><meta name="build" content="20261224163227">
+<meta charset="utf-8"><meta name="build" content="20261224165242">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>偷閒桌遊間</title>
 <meta name="claude:search" content="繁體中文的網頁桌遊合輯，收錄 1A2B 猜數字、戰艦、五子棋、黑白棋與台灣暗棋，單人的踩地雷與排9，以及像素風的電子雞培育與對戰。可與電腦對戰，架設後可用連結邀請 2 到 10 位好友連線。畫面為柔和手繪風的木桌、棋盤與海面。">
 <meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="偷閒桌遊間">
+<meta name="theme-color" content="#2d727c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
 /* 手繪木桌與海面的配色 */
@@ -1129,6 +1134,9 @@ const upShow=()=>{let e=$('upd');if(!upNew||Date.now()<upOff||(sgOn('mine')&&MN?
 const upCheck=async force=>{if(preview||!BUILD||!/^https?:$/.test(location.protocol)||document.hidden||upNew||Date.now()-upAt<(force?2e4:28e4))return;upAt=Date.now();try{const c=new AbortController,r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-1023'},signal:c.signal});if(!r.ok||!r.body)return;const d=r.body.getReader(),x=new TextDecoder;let t='',m;while(t.length<4096){const{done,value}=await d.read();if(done)break;t+=x.decode(value,{stream:true});if(m=/<meta name="build" content="(\d+)"/.exec(t))break}c.abort();if(m&&+m[1]>BUILD){upNew=+m[1];upShow()}}catch{}};
 setTimeout(()=>upCheck(1),8000);setInterval(()=>{upCheck();upShow()},15000);addEventListener('visibilitychange',()=>upCheck(1));
 const UDO={upgo:async()=>{const b=document.querySelector('#upd .p');if(b){b.disabled=true;b.textContent='更新中…'}try{if(MN)msave();psave();await fetch(location.pathname+location.search,{cache:'reload'})}catch{}location.reload()},uplater:()=>{upOff=Date.now()+12e5;upShow()}};
+/* ========== 離線：sw.js 和網頁放在一起時才會啟用 ========== */
+if(!preview&&'serviceWorker'in navigator&&/^http/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{for(let i=0;i<20;i++){if(await caches.match(new URL('./',location.href.split('#')[0].split('?')[0]).href))break;await new Promise(f=>setTimeout(f,500));if(i===19)return}if(!load('offok',0)){save('offok',1);toast('離線功能準備好了，沒網路也能打開')}}).catch(()=>{});
+ const OFM='目前沒有網路，單人遊戲和電腦對戰都能玩';addEventListener('offline',()=>toast(OFM));addEventListener('online',()=>{toast('網路恢復了');if(AC)pull()});if(!navigator.onLine)setTimeout(()=>toast(OFM),600)}
 const DO={...HDO,...SDO,...FDO,sfx:()=>{SFX=SFX?0:1;save('sfx',SFX);if(S)draw();else if(petOn())pdraw();else{const b=document.querySelector('[data-do=sfx]');if(b){b.textContent='音效'+(SFX?'開':'關');b.setAttribute('aria-pressed',!!SFX)}}snd('stone');toast(SFX?'音效已開啟':'音效已關閉')},home,lv:d=>loginView(d.m),login:()=>loginView(),guest:()=>{save('guest',1);home()},sync:()=>{sstat='';setDirty(1);pull().then(()=>{if(!S&&!petOn()&&!R)home()})},
  relogin:()=>{const a=AC.name;loginView();$('la').value=a.includes('@')||a?a:''},
  logout:()=>ask('登出後，這台裝置會清空，存檔保留在雲端。確定嗎？',logout),

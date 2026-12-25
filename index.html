@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8"><meta name="build" content="20261225182231">
+<meta charset="utf-8"><meta name="build" content="20261225215331">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>偷閒桌遊間</title>
 <meta name="claude:search" content="繁體中文的網頁桌遊合輯，收錄 1A2B 猜數字、戰艦、五子棋、黑白棋與台灣暗棋，單人的踩地雷與排9，以及像素風的電子雞培育與對戰。可與電腦對戰，架設後可用連結邀請 2 到 10 位好友連線。畫面為柔和手繪風的木桌、棋盤與海面。">
@@ -727,6 +727,8 @@ const okSnap=p=>{need(p&&SKILL[p.f]&&SK.every(k=>Number.isFinite(p.e?.[k])),'資
 G.petb={name:'電子雞對戰',min:2,max:2,d:'帶自己養的怪物上場，雙方同時下指令。',
 rule:'雙方同時選擇攻擊、技能、防禦或道具，再依攻速決定先後。沒打中分三種：自己打偏是「揮空」，箭或技能打偏是「落空」，被對方的敏捷躲掉是「閃避」。防禦使該回合傷害減半並回復 SP。每場可用傷藥兩次。二十回合未分勝負時，以剩餘 HP 比例判定。',
 init:()=>({n:2,pk:[0,0],c:[0,0],r:0,ev:[]}),
+/* 這回合還在播就先不重畫，播完會自己畫最新狀態；不然對手下指令、傳訊息會把動作切斷 */
+hold(g){return!!(ui.show&&ui.sr===g.r&&S.phase!=='lobby'&&$('arn'))},
 turns(g){if(g.over)return[];const w=[0,1].filter(i=>!g.pk[i]);return w.length?w:[0,1].filter(i=>!g.c[i])},
 act(g,s,a){if(!g.pk[s]){const p=okSnap(a.p),d=derive(p.e,p.lv,p.f,p.u);g.pk[s]={...p,d0:d,hp:d.hp,sp:d.sp,it:2,b:{}};return}
  need(!g.c[s],'已經下好指令');need(['a','s0','s1','s2','d','i'].includes(a.k),'指令有誤');const me=g.pk[s];if(a.k==='s2')need(!me.u&&SKILL[me.f][2],'二轉後才能使用');if(a.k==='s2')need(!me.b.cd,'絕招不能連續兩回合放');if(a.k[0]==='s')need(me.sp>=SKILL[me.f][+a.k[1]][1],'SP 不足');if(a.k==='i')need(me.it>0,'傷藥用完了');g.c[s]=a.k;if(g.c[0]&&g.c[1])this.round(g)},
@@ -1023,7 +1025,7 @@ const nm=i=>`<b>${i===seat()&&i>=0?'你':esc(S.players[i]?.name??'？')}</b>`;
 const may=(s,i)=>{const q=G[s.game];return q.may?q.may(s.g,i):q.turns(s.g).includes(i)},isMine=()=>S?.phase==='play'&&may(S,seat());
 
 const remember=()=>{if(!R||R.local||seat()<0)return;const L=load('rooms',[]).filter(x=>x.c!==R.c);L.unshift({c:R.c,db:R.db,g:S.game,n:S.players.map(p=>p.name).join('、'),t:Date.now(),w:S.phase==='lobby'&&S.players.length<2?1:0});save('rooms',L.slice(0,12));if(HJN===R.c)HJN='';touch()};
-const take=d=>{if(R&&!R.local&&d===null&&R.v>0)return hgone();if(!R||!d||typeof d.v!=='number'||d.v<=R.v)return;let s;try{s=JSON.parse(d.s)}catch{return}if(!G[s.game]||!Array.isArray(s.players))return;R.v=d.v;if(S?.phase!==s.phase||S?.no!==s.no)ui={};S=s;remember();draw();htake()};
+const take=d=>{if(R&&!R.local&&d===null&&R.v>0)return hgone();if(!R||!d||typeof d.v!=='number'||d.v<=R.v)return;let s;try{s=JSON.parse(d.s)}catch{return}if(!G[s.game]||!Array.isArray(s.players))return;R.v=d.v;if(S?.phase!==s.phase||S?.no!==s.no)ui=s.game==='petb'&&s.phase==='over'&&S?.phase==='play'&&S.gid===s.gid?{...ui,sk:0}:{};/* 電子雞分出勝負時要留著，最後一回合才播得完 */S=s;remember();draw();htake()};
 const stop=()=>{es?.close();es=null;clearInterval(poll);clearTimeout(botT)};
 const listen=()=>{stop();const x=R;const pull=()=>getRoom(x.db,x.c).then(d=>{if(R===x){x.bad=0;take(d)}}).catch(()=>{if(R===x&&++x.bad===3)toast('連線不穩，持續重試中')});
  try{es=new EventSource(urlOf(x.db,x.c));es.addEventListener('put',e=>{const d=JSON.parse(e.data);d.path==='/'?take(d.data):pull()});es.addEventListener('patch',pull)}catch{}
@@ -1305,7 +1307,7 @@ const HLDO={hall:()=>{if(flogin()){hallPage();hget()}},usr:d=>uOpen(d.u),rinv:d=
 /* ========== 畫面 ========== */
 const soloSave=()=>{const x=load('solo',null);return x&&G[x.game]&&!(x.game==='ship'&&x.g?.z!==BN)?x:null};
 /* 首頁的更新資訊：每次更新在最前面加一筆 [日期,標題,[[重點,說明]…],詳細視窗id] */
-const NEWS=[['12 月 25 日','電子雞大更新',[['','Lv.1～15 成長期'],['','Lv.15 一轉，6 種造型'],['','Lv.25 二轉，15 種新造型'],['','會變成什麼，養了才知道。'],['數獨','新增「輕鬆」難度，不用假設就解得開。也可以全部擦掉了。'],['節日限定色','節日當天孵的蛋，有一半機率是限定色。紅色的雞就是耶誕限定。'],['數獨週冠軍','一週拿最多天第一，下週一電子雞會戴上王冠，連續拿冠軍會更亮。'],['也更新了','大廳、全站排行榜。']]],['之前','每日數獨挑戰',[['','每天中等、高難各一題，大家同一題比時間。']]],['之前','電子雞作息調整',[['','疲勞恢復加快，活動會多消耗一些飽足。']]]];
+const NEWS=[['12 月 25 日','電子雞大更新',[['','Lv.1～15 成長期'],['','Lv.15 一轉，6 種造型'],['','Lv.25 二轉，15 種新造型'],['','會變成什麼，養了才知道。'],['數獨','新增「輕鬆」難度，不用假設就解得開。也可以全部擦掉了。'],['節日限定色','節日當天孵的蛋，有一半機率是限定色。紅色的雞就是耶誕限定。'],['數獨週冠軍','一週拿最多天第一，下週一電子雞會戴上王冠，連續拿冠軍會更亮。'],['也更新了','大廳、全站排行榜。修正和好友對戰時，最後一擊沒有播出來。']]],['之前','每日數獨挑戰',[['','每天中等、高難各一題，大家同一題比時間。']]],['之前','電子雞作息調整',[['','疲勞恢復加快，活動會多消耗一些飽足。']]]];
 const newsBox=()=>{const it=([d,t,L,id],i)=>`<div class="nwit"><p class="m">${d}</p><h3>${t}</h3><dl>${L.map(([a,b])=>`${a?`<dt>${a}</dt>`:''}<dd>${b}</dd>`).join('')}</dl>${id?`<button onclick="const d=document.getElementById('${id}');d.showModal();d.scrollTop=0">看詳細玩法</button>`:''}</div>`;return`<section style="padding-bottom:0"><div class="w"><h2>更新資訊</h2><div class="nwsb">${it(NEWS[0])}${NEWS.length>1?`<details><summary>之前的更新</summary>${NEWS.slice(1).map(it).join('')}</details>`:''}</div></div></section>`};
 const home=()=>{stop();if(PT){tick(PT,Date.now());psave()}R=S=null;ui={};document.title='偷閒桌遊間';if(location.hash)history.replaceState(null,'',location.pathname+location.search);const rooms=load('rooms',[]).filter(x=>G[x.g]),sl=soloSave();
 $('app').innerHTML=`<div class="pic" role="img" aria-label="木桌上擺著棋盤、暗棋、數字牌和小軍艦"></div><div class="hero"><div class="w"><div><h1>偷閒桌遊間</h1><p>九款小遊戲加一隻電子雞，想到再下一步。關掉網頁也能接著玩。</p></div><div><label for="nick">你的暱稱</label><input id="nick" maxlength="10" autocomplete="nickname" value="${esc(name)}"></div></div></div>

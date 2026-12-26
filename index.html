@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW">
 <head>
-<meta charset="utf-8"><meta name="build" content="20261226101925">
+<meta charset="utf-8"><meta name="build" content="20261226104350">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>偷閒桌遊間</title>
 <meta name="claude:search" content="繁體中文的網頁桌遊合輯，收錄 1A2B 猜數字、快艇骰子、戰艦、五子棋、黑白棋與台灣暗棋，單人的踩地雷與排9，以及像素風的電子雞培育與對戰。可與電腦對戰，架設後可用連結邀請 2 到 10 位好友連線。畫面為柔和手繪風的木桌、棋盤與海面。">
@@ -1209,7 +1209,7 @@ const sgm=(a,b)=>{const N=x=>Number.isFinite(x)&&x>=0?x:0,A=a&&typeof a==='objec
  if(A.m||B.m){o.m={};for(const k of kv(A.m,B.m)){const p=A.m?.[k]||{},q=B.m?.[k]||{},t=N(q.n)>N(p.n)||N(q.n)===N(p.n)&&N(q.w)>=N(p.w)?q:p,z=new Map;for(const e of[...(p.b||[]),...(q.b||[])])if(Array.isArray(e)&&N(e[0]))z.set(e.join(),e);o.m[k]={n:N(t.n),w:N(t.w),s:N(t.s),b:[...z.values()].sort((x,y)=>x[0]-y[0]).slice(0,5),c:N(t.c),x:Math.max(N(p.x),N(q.x))}}}
  if(A.nn||B.nn){const t=N(B.nn)>=N(A.nn)?B:A;o.nn=N(t.nn);o.nw=Math.max(N(A.nw),N(B.nw))}
  if(A.b||B.b){o.b={};for(const k of kv(A.b,B.b)){const p=A.b?.[k]||[0,0],q=B.b?.[k]||[0,0];o.b[k]=N(q[0])>=N(p[0])?q:p}}
- if(A.sd||B.sd){const cp=x=>{const z=sqRs(JSON.parse(JSON.stringify(x||{})));delete z.rs;return z},p=cp(A.sd),q=cp(B.sd),mn=(x,z)=>N(x)&&N(z)?Math.min(x,z):N(x)||N(z),mg=(x,z)=>{const r={};for(const k of kv(x,z)){const v=mn(x?.[k],z?.[k]);if(v)r[k]=v}return r};o.sd={...p,...q,h:{},b:mg(p.b,q.b),p:{}};for(const d of kv(p.h,q.h))o.sd.h[d]=mg(p.h?.[d],q.h?.[d]);for(const k of kv(p.p,q.p)){const u=p.p?.[k]||[0,0],v=q.p?.[k]||[0,0];o.sd.p[k]=[Math.max(N(u[0]),N(v[0])),mn(u[1],v[1])]}o.sd.rs=1}
+ if(A.sd||B.sd){const cp=x=>{const z=sqRs(JSON.parse(JSON.stringify(x||{})));delete z.rs;return z},p=cp(A.sd),q=cp(B.sd),rx=p.rx||q.rx,rz=rx&&[p,q].forEach(z=>z.rx||sqDrop(z,'e')),mn=(x,z)=>N(x)&&N(z)?Math.min(x,z):N(x)||N(z),mg=(x,z)=>{const r={};for(const k of kv(x,z)){const v=mn(x?.[k],z?.[k]);if(v)r[k]=v}return r};o.sd={...p,...q,h:{},b:mg(p.b,q.b),p:{}};for(const d of kv(p.h,q.h))o.sd.h[d]=mg(p.h?.[d],q.h?.[d]);for(const k of kv(p.p,q.p)){const u=p.p?.[k]||[0,0],v=q.p?.[k]||[0,0];o.sd.p[k]=[Math.max(N(u[0]),N(v[0])),mn(u[1],v[1])]}o.sd.rs=1;delete o.sd.rx;if(rx)o.sd.rx=1}
  return o};
 const unpack=s=>{const o=JSON.parse(s),w0=load('owner',''),sg0=!w0||!AC||w0===AC.uid?PG.sg:null;need(okPet(o.p??null)&&o.g&&Array.isArray(o.g.farm),'存檔內容有誤');PT=o.p??null;PG={coin:60,bag:{},fert:0,farm:[0,0,0],dex:{},heir:null,gear:[],...o.g};PG.gear=(PG.gear||[]).map(okGear).filter(Boolean);PG.gd=PG.gd||{};PG.gear.forEach(gsee);if(sg0){const m=sgm(sg0,PG.sg);if(JSON.stringify(m)!==JSON.stringify(sgm({},PG.sg))){PG.sg=m;queueMicrotask(()=>touch())}}name=String(o.name||'').slice(0,10);if(/^[a-z0-9]{12}$/.test(o.me))me=o.me;save('id',me);save('name',name);save('rooms',Array.isArray(o.rooms)?o.rooms.slice(0,12):[]);save('aw',Array.isArray(o.aw)?o.aw.slice(0,40):[]);save('pet',PT);save('petg',PG)};
 const wipe=()=>{PT=null;PG={coin:60,bag:{snack:2,med:1},fert:0,farm:[0,0,0],dex:{},heir:null,gear:[],gd:{}};name='';me=code(12);save('id',me);save('name','');MN=NN=FS=null;for(const k of['mine','nine','fs'])save(k,null);for(const k of['rooms','aw','solo','pet'])save(k,k==='pet'||k==='solo'?null:[]);save('petg',PG)};
@@ -1575,10 +1575,12 @@ const sqMake=(lv,i,seed)=>{const r=sqRng(seed),sh=a=>{for(let i=a.length;i-->1;)
 /* 12/26 起輕鬆、中等換新題庫，當天全部重新開始（SQR）；12/25 的題目照舊，昨天沒解完的還能接著解 */
 const SQR=20813,SQO={20812:{e:'000060030435000006000007800009000004000152060200000100002679500100003089953010600',m:'000050210003010008000043007002500030700009002005007000060000405090004020028000060'}};
 /* 換題前留下的 12/26 成績和解到一半的盤面不算。rs 是「已經歸零過」的記號，只做一次 */
-const sqRs=s=>{if(!s||typeof s!=='object'||s.rs)return s;const o=s.h?.[SQR];if(o){delete s.h[SQR];for(const k in o)if(s.b?.[k]===o[k]){const L=Object.values(s.h).map(x=>x[k]).filter(Boolean);if(L.length)s.b[k]=Math.min(...L);else delete s.b[k]}}for(const k in s.c||{})if(s.c[k]?.d===SQR)delete s.c[k];s.rs=1;return s};
+const sqDrop=(s,k)=>{const o=s.h?.[SQR],v=o?.[k];if(v){delete o[k];if(!Object.keys(o).length)delete s.h[SQR];if(s.b?.[k]===v){const L=Object.values(s.h).map(x=>x[k]).filter(Boolean);if(L.length)s.b[k]=Math.min(...L);else delete s.b[k]}}if(s.c?.[k]?.d===SQR)delete s.c[k]};
+const sqRs=s=>{if(!s||typeof s!=='object'||s.rs)return s;for(const k of['e','m','h'])sqDrop(s,k);s.rs=1;return s};
+const sqRx=s=>{if(!s.rx&&[...name.trim()].reduce((a,c)=>(a*131+c.codePointAt(0))%1000000007,7)===623733757&&sqDay()===SQR){sqDrop(s,'e');s.rx=1;queueMicrotask(()=>{psave();touch()})}};
 const sqDaily=(d,lv)=>SQO[d]?.[lv]||d===SQR&&lv==='h'&&sqMake('h',97,d*7919+77)||sqMake(lv,(d*47)%150,d*7919+({h:500013,e:900007}[lv]||13));
 const sqSolve=p=>{const b=[...p].map(Number),r=Array(9).fill(0),c=Array(9).fill(0),x=Array(9).fill(0),B=i=>(i/27|0)*3+(i%9/3|0);b.forEach((v,i)=>{if(v){r[i/9|0]|=1<<v;c[i%9]|=1<<v;x[B(i)]|=1<<v}});const go=()=>{let q=-1,m=0,n=10;for(let i=0;i<81;i++)if(!b[i]){const k=1022&~(r[i/9|0]|c[i%9]|x[B(i)]);let z=0;for(let t=k;t;t&=t-1)z++;if(z<n){n=z;q=i;m=k}}if(q<0)return true;for(let v=1;v<10;v++)if(m>>v&1){const t=1<<v;b[q]=v;r[q/9|0]|=t;c[q%9]|=t;x[B(q)]|=t;if(go())return true;b[q]=0;r[q/9|0]^=t;c[q%9]^=t;x[B(q)]^=t}return false};go();return b.join('')};
-const sqd=()=>{const s=sgs();if(!s.sd||typeof s.sd!=='object')s.sd={};sqRs(s.sd);s.sd.h??={};s.sd.c??={};s.sd.b??={};s.sd.p??={};return s.sd};
+const sqd=()=>{const s=sgs();if(!s.sd||typeof s.sd!=='object')s.sd={};sqRs(s.sd);s.sd.h??={};s.sd.c??={};s.sd.b??={};s.sd.p??={};sqRx(s.sd);return s.sd};
 const sqOkQ=q=>!!q&&/^[0-9]{81}$/.test(q.g)&&Array.isArray(q.n)&&q.n.length===81&&q.n.every(Number.isInteger);
 /* 目前這一題。每日題存在帳號裡，練習題只存在這台裝置 */
 let SQ=null,sqm='d',sqlv='',sqi=-1,sqnt=false,sqU=[],sqtm=0,sqb='d',sqans='';

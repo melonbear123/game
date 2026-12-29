@@ -955,7 +955,7 @@ const RULES=`{
     }
   }
 }`;
-const DEFAULT_DB=''; // 可在此填入 Firebase 資料庫網址，好友首頁就能直接開房
+const DEFAULT_DB='https://playyyy-3f10b-default-rtdb.asia-southeast1.firebasedatabase.app'; // 可在此填入 Firebase 資料庫網址，好友首頁就能直接開房
 const preview=!!window.claude; // 在 Claude 內預覽時，外部連線會被擋下
 const okDB=u=>/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)||/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(u);
 const cleanDB=u=>{const m=String(u).trim().match(/^https?:\/\/[^/?#]+/i);return m?m[0].toLowerCase():''};
@@ -1593,7 +1593,7 @@ const PUpos=()=>{const t=(performance.now()-PU.t0)/1100%2;return t<1?t:2-t};
 let me=load('id',null);if(!me)save('id',me=code(12));
 let name=load('name',''),DB=load('db',DEFAULT_DB),R=null,S=null,ui={},es=null,poll=0,sending=false,botT=0,want='ab';
 /* ========== 帳號與雲端存檔（Firebase Authentication＋Realtime Database） ========== */
-const DEFAULT_KEY=''; // Firebase 網頁 API 金鑰；公開識別用，不是密碼
+const DEFAULT_KEY='AIzaSyBIb_Y38dE4g-BsCB0S1iJ6NmNtxA4loCM'; // Firebase 網頁 API 金鑰；公開識別用，不是密碼
 let KEY=load('key',DEFAULT_KEY)||DEFAULT_KEY,AC=load('acct',null),tok=null,sdirty=load('dirty',0),stm=0,sbusy=false,sstat='';
 const okKey=k=>/^[A-Za-z0-9_-]{20,60}$/.test(k),canLogin=()=>!!(DB&&KEY)&&!preview,mock=()=>/^http:\/\/(localhost|127)/.test(DB);
 const aurl=m=>(mock()?DB+'/auth/':'https://identitytoolkit.googleapis.com/v1/')+'accounts:'+m+'?key='+KEY;

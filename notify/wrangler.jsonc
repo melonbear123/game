@@ -1,0 +1,14 @@
+{
+  "name": "game-notify",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "vars": {
+    "SITE": "https://melonbear123.github.io/game/",
+    "DB": "https://playyyy-3f10b-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "PROJECT": "playyyy-3f10b"
+  }
+}

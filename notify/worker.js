@@ -62,7 +62,7 @@ export class Hub extends DurableObject {
     try {
       const [h, p, s] = String(tok).split('.'), H = JSON.parse(new TextDecoder().decode(un64(h))), P = JSON.parse(new TextDecoder().decode(un64(p))), now = Date.now() / 1e3, pj = this.env.PROJECT;
       if (H.alg !== 'RS256' || P.aud !== pj || P.iss !== 'https://securetoken.google.com/' + pj || !(P.exp > now) || !P.sub) return '';
-      if (!this.jw || Date.now() - this.jt > 36e5 || !this.jw.some(k => k.kid === H.kid)) { const r = await fetch(this.env.JWKS || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'); this.jw = (await r.json()).keys; this.jt = Date.now() }
+      const old = Date.now() - (this.jt || 0); if (!this.jw || old > 36e5 || old > 6e4 && !this.jw.some(k => k.kid === H.kid)) { const r = await fetch(this.env.JWKS || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'); this.jw = (await r.json()).keys; this.jt = Date.now() }
       const k = this.jw.find(k => k.kid === H.kid); if (!k) return '';
       const key = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
       return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, un64(s), enc.encode(h + '.' + p)) ? P.sub : '';
@@ -70,15 +70,17 @@ export class Hub extends DurableObject {
   }
   async room(c) {
     const r = await fetch(`${this.env.DB}/rooms/${c}.json`); if (!r.ok) throw Error('db'); const d = await r.json(); if (!d) return null;
-    const s = JSON.parse(d.s); return Array.isArray(s.players) ? { v: d.v, s } : null;
+    const s = JSON.parse(d.s); if (!Array.isArray(s.players)) return null; s.players = s.players.slice(0, 10).map(p => ({ id: String(p?.id), name: p?.name, bot: p?.bot })); return { v: d.v, s };
   }
 
   async sub(b) {
     const s = b.s, h = new URL(s.endpoint);
     if (h.protocol !== 'https:' && !this.env.TEST || !HOST.test(h.hostname) && !this.env.TEST || s.endpoint.length > 1000 || un64(s.keys.p256dh).length !== 65 || un64(s.keys.auth).length !== 16 || !/^[a-z0-9]{12}$/.test(b.id)) return { e: 'bad' };
     const uid = b.tok ? await this.who(b.tok) : ''; if (b.tok && !uid) return { e: 'auth' };
-    this.sql.exec('INSERT OR REPLACE INTO sub VALUES(?,?,?,?,?,?,?,?,?)', s.endpoint, b.id, uid, s.keys.p256dh, s.keys.auth, b.wt ? 1 : 0, b.wi ? 1 : 0, b.fo ? 1 : 0, Date.now());
-    this.sql.exec('DELETE FROM sub WHERE id=? AND e NOT IN (SELECT e FROM sub WHERE id=? ORDER BY at DESC LIMIT ?)', b.id, b.id, MAXDEV);
+    this.sql.exec('INSERT OR REPLACE INTO sub VALUES(?,?,?,?,?,?,?,?,?)', s.endpoint, b.id, uid, s.keys.p256dh, s.keys.auth, b.wt ? 1 : 0, b.wi ? 1 : 0, 1, Date.now());
+    /* 只擠掉同一個帳號自己的舊裝置，別人冒用代號也擠不掉你的手機 */
+    this.sql.exec('DELETE FROM sub WHERE id=? AND uid=? AND e NOT IN (SELECT e FROM sub WHERE id=? AND uid=? ORDER BY at DESC LIMIT ?)', b.id, uid, b.id, uid, MAXDEV);
+    if (uid) this.sql.exec('DELETE FROM sub WHERE uid=? AND e NOT IN (SELECT e FROM sub WHERE uid=? ORDER BY at DESC LIMIT ?)', uid, uid, MAXDEV);
     if (b.hi) return { ok: await this.send(this.one('SELECT * FROM sub WHERE e=?', s.endpoint), { t: '通知開好了', b: '輪到你或有人找你玩，會在這裡提醒。', k: 'hi' }, 600) };
     return { ok: 1 };
   }
@@ -98,7 +100,8 @@ export class Hub extends DurableObject {
     if (n) await this.arm(); return { ok: 1, n };
   }
   async hash(g) { return b64(await crypto.subtle.digest('SHA-256', enc.encode(JSON.stringify(g ?? 0)))).slice(0, 12) }
-  see(b) { const v = Math.trunc(+b.v) || 0; this.sql.exec("INSERT INTO seen VALUES(?,?,?,'',?) ON CONFLICT(c,id) DO UPDATE SET v=max(v,excluded.v),at=excluded.at", b.c, b.id, v, Date.now()); this.sql.exec('DELETE FROM q WHERE c=? AND id=?', b.c, b.id); return { ok: 1 } }
+  /* 只有這個房間真的有設通知的人才記，避免被亂灌 */
+  see(b) { if (!this.one('SELECT 1 x FROM sub WHERE id=? LIMIT 1', b.id)) return { ok: 1 }; const v = Math.min(1e6, Math.trunc(+b.v) || 0); this.sql.exec("INSERT INTO seen VALUES(?,?,?,'',?) ON CONFLICT(c,id) DO UPDATE SET v=max(v,excluded.v),at=excluded.at", b.c, b.id, v, Date.now()); this.sql.exec('DELETE FROM q WHERE c=? AND id=?', b.c, b.id); return { ok: 1 } }
   async arm() { const r = this.one('SELECT min(at) t FROM q'); if (r?.t) await this.ctx.storage.setAlarm(Math.max(r.t, Date.now() + 50)) }
   async alarm() {
     const L = this.sql.exec('SELECT * FROM q WHERE at<=? ORDER BY at LIMIT 20', Date.now() + 100).toArray();
@@ -107,6 +110,7 @@ export class Hub extends DurableObject {
       try {
         const d = await this.room(x.c); if (!d) return; const { v, s } = d, i = s.players.findIndex(p => p.id === x.id), o = this.one('SELECT v,h FROM seen WHERE c=? AND id=?', x.c, x.id), h = s.gid + '.' + await this.hash(s.g);
         if (i < 0 || !turns(s).includes(i) || o && (o.v >= v || o.h === h)) return;
+        if (!this.limit('r' + x.id, 60, 36e5)) return;
         this.sql.exec("INSERT INTO seen VALUES(?,?,0,?,?) ON CONFLICT(c,id) DO UPDATE SET h=excluded.h,at=excluded.at", x.c, x.id, h, Date.now());
         const w = txt(s.players.filter((_, j) => j !== i).map(p => txt(p.name, 10)).join('、'), 40);
         await this.all(this.sql.exec('SELECT * FROM sub WHERE id=? AND wt=1', x.id).toArray(), { t: '輪到你了', b: `和${w}的${TG[s.game]}`, c: x.c, k: 'r' + x.c }, 86400);
@@ -118,11 +122,14 @@ export class Hub extends DurableObject {
 
   async inv(b) {
     const u = await this.who(b.tok); if (!u) return { e: 'auth' }; const to = String(b.to); if (u === to || !/^[A-Za-z0-9]{6,128}$/.test(to)) return { e: 'bad' };
-    let L = this.sql.exec('SELECT * FROM sub WHERE uid=? AND wi=1', to).toArray(); if (!L.length) return { ok: 0 };
-    if (!this.limit(`i${u}>${to}`, 1, 6e4) || !this.limit('o' + u, 20, 36e5) || !this.limit('t' + to, 12, 36e5)) return { ok: 0 };
-    if (L.some(x => x.fo)) { const r = await fetch(`${this.env.DB}/users/${to}/c.json?auth=${encodeURIComponent(b.tok)}`); if (!r.ok) L = L.filter(x => !x.fo) }
+    const L = this.sql.exec('SELECT * FROM sub WHERE uid=? AND wi=1', to).toArray(); if (!L.length) return { ok: 0 };
+    /* 只送給好友：用寄件人的登入憑證去讀對方資料，資料庫只讓好友讀 */
+    const A = `auth=${encodeURIComponent(b.tok)}`, r = await fetch(`${this.env.DB}/users/${to}/c.json?${A}`); if (!r.ok) return { ok: 0 };
+    /* 名字從資料庫拿，不信網頁傳來的 */
+    const nr = await fetch(`${this.env.DB}/users/${u}/n.json?${A}`), nm = nr.ok ? await nr.json() : '';
     const d = await this.room(b.c); if (!d || !ALL[d.s.game]) return { ok: 0 };
-    return { ok: await this.all(L, { t: `${txt(b.n, 10) || '好友'}找你玩${ALL[d.s.game]}`, b: '點一下加入', c: b.c, k: 'i' + u }, 1800) };
+    if (!this.limit(`i${u}>${to}`, 1, 6e4) || !this.limit('o' + u, 20, 36e5) || !this.limit('t' + to, 12, 36e5)) return { ok: 0 };
+    return { ok: await this.all(L, { t: `${txt(nm, 10) || '好友'}找你玩${ALL[d.s.game]}`, b: '點一下加入', c: b.c, k: 'i' + u }, 1800) };
   }
 
   async all(L, m, ttl) { return (await Promise.all(L.map(x => this.send(x, m, ttl)))).reduce((a, x) => a + x, 0) }
@@ -138,11 +145,16 @@ export class Hub extends DurableObject {
   }
 }
 
+/* 同一個網路位址每分鐘最多 90 次，擋掉亂灌的人 */
+const ipn = new Map(); let ipt = 0;
+const flood = ip => { const m = Math.floor(Date.now() / 6e4); if (m !== ipt) { ipt = m; ipn.clear() } const n = (ipn.get(ip) || 0) + 1; ipn.set(ip, n); return n > 90 };
+
 export default {
   async fetch(q, env) {
     const O = new URL(env.SITE).origin, H = { 'Access-Control-Allow-Origin': env.TEST ? '*' : O, 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store', Vary: 'Origin' }, J = (o, s = 200) => Response.json(o, { status: s, headers: H });
     if (q.method === 'OPTIONS') return new Response(null, { headers: H });
     const p = new URL(q.url).pathname, hub = env.HUB.get(env.HUB.idFromName('hub'), { locationHint: 'apac' });
+    if (flood(q.headers.get('CF-Connecting-IP') || '')) return J({ e: 'slow' }, 429);
     try {
       if (q.method === 'GET') return p === '/key' ? J({ k: await hub.pub() }) : p === '/' ? new Response('偷閒桌遊間的通知程式運作中', { headers: { ...H, 'Content-Type': 'text/plain;charset=utf-8' } }) : J({ e: 'none' }, 404);
       if (!env.TEST && q.headers.get('Origin') !== O) return J({ e: 'origin' }, 403);

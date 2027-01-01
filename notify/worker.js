@@ -2,7 +2,7 @@
    金鑰第一次執行時自己產生，存在這裡，不會出現在 GitHub。 */
 import { DurableObject } from 'cloudflare:workers';
 
-const TG = { ship: '戰艦', xiang: '象棋', banqi: '暗棋', five: '五子棋', rev: '黑白棋', yat: '快艇骰子' };
+const TG = { ship: '戰艦', xiang: '象棋', banqi: '暗棋', five: '五子棋', rev: '黑白棋', yat: '快艇骰子', tiao: '跳棋', mem: '記憶卡牌' };
 const ALL = { ...TG, ab: '1A2B', hen: '誰是雞頭王', petb: '電子雞對戰' };
 const WAIT = 10e3, MAXDEV = 6;
 const enc = new TextEncoder();
